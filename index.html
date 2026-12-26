@@ -65,6 +65,41 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px}
     <div id="out" aria-live="polite"><div class="msg">Aguardando consulta…</div></div>
   </div>
   <div class="hist" id="hb" hidden><div class="hh"><h2>Consultas recentes</h2><button class="ghost" id="hclr">Apagar</button></div><div class="chips" id="chips"></div></div>
+<!-- instalar:inicio -->
+<style>
+.inst{margin:14px 0;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.inst[hidden]{display:none}.inst.dest{border:2px solid var(--brand)}
+.inst div{flex:1 1 190px;min-width:0}.inst b{display:block}.inst p{margin:2px 0 0;color:var(--muted);font-size:.88rem;line-height:1.45}
+.inst button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--brand);color:var(--bt)}
+</style>
+<section class="inst" id="inst" aria-live="polite" hidden><div><b>Instale este app</b><p id="instp">Abre pelo ícone e funciona sem internet.</p></div><button type="button" id="instb">Instalar</button></section>
+<script>
+(() => {
+  const $ = i => document.getElementById(i), cx = $("inst"), tx = $("instp"), bt = $("instb"), ua = navigator.userAgent;
+  const aberto = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const u = new URL(location.href), pediu = u.searchParams.has("instalar");
+  if (pediu) { u.searchParams.delete("instalar"); try { history.replaceState(null, "", u) } catch {} }
+  if (aberto) return;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const passos = ios ? "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início."
+    : /Android/.test(ua) ? "Toque no menu ⋮ do Chrome e escolha Instalar app ou Adicionar à tela inicial."
+    : /Chrome|Edg/.test(ua) ? "Clique no ícone de instalar, na barra de endereço, ou no menu ⋮ do navegador. Se não aparecer, o app pode já estar instalado."
+    : "Abra esta página no Chrome ou no Edge para instalar.";
+  let pedido = null;
+  const mostrarPassos = () => { tx.textContent = passos; bt.hidden = true };
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; bt.hidden = false; tx.textContent = "Abre pelo ícone e funciona sem internet." });
+  addEventListener("appinstalled", () => { pedido = null; bt.hidden = true; cx.querySelector("b").textContent = "App instalado"; tx.textContent = "Abra pelo ícone na tela inicial ou no menu do computador." });
+  bt.onclick = async () => {
+    if (!pedido) return mostrarPassos();
+    const p = pedido; pedido = null; p.prompt();
+    if ((await p.userChoice).outcome !== "accepted") tx.textContent = "Instalação cancelada. " + passos;
+  };
+  if (ios) mostrarPassos();
+  if (pediu) { cx.classList.add("dest"); document.querySelector(".top").after(cx); scrollTo(0, 0) }
+  cx.hidden = false;
+})();
+</script>
+<!-- instalar:fim -->
   <footer id="foot"></footer>
   <footer id="off" style="margin-top:4px"></footer>
 </main>
