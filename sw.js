@@ -1,5 +1,5 @@
 // Service worker: guarda o app para funcionar sem internet.
-const CACHE = 'alarmes-plc-v8';
+const CACHE = 'alarmes-plc-v9';
 const ESSENCIAIS = ['./', './index.html'];
 const OPCIONAIS = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
