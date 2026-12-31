@@ -85,16 +85,36 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px}
     : /Android/.test(ua) ? "Toque no menu ⋮ do Chrome e escolha Instalar app ou Adicionar à tela inicial."
     : /Chrome|Edg/.test(ua) ? "Clique no ícone de instalar, na barra de endereço, ou no menu ⋮ do navegador. Se não aparecer, o app pode já estar instalado."
     : "Abra esta página no Chrome ou no Edge para instalar.";
+  // Cadastro antes de instalar: e-mail e empresa. Usar o app sem instalar continua livre.
+  const CSS = ".ehc{border:0;padding:0;margin:auto;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;border-radius:16px;background:var(--card,#fff);color:var(--text,#0f172a);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 20px 60px #0006;text-align:left}.ehc::backdrop{background:#0b1220b3}.ehc form{position:relative;padding:20px;display:grid;gap:14px;margin:0}.ehc h2{font-size:1.2rem;line-height:1.25;margin:0;padding-right:40px;color:inherit}.ehc p{margin:0;color:var(--muted,#64748b);font-size:.9rem}.ehc label.c{display:grid;gap:5px;font-weight:600;font-size:.92rem;color:inherit;margin:0}.ehc label.c input{box-sizing:border-box;width:100%;height:auto;font:inherit;font-weight:400;font-size:1rem;padding:11px 12px;border-radius:10px;border:2px solid var(--line,#e2e8f0);background:var(--card,#fff);color:inherit}.ehc input:focus-visible{outline:2px solid var(--brand,#0e7490);outline-offset:1px}.ehc label.n{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:inherit;margin:0}.ehc label.n input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--brand,#0e7490)}.ehc .p{font:inherit;font-weight:600;min-height:46px;border-radius:12px;border:0;cursor:pointer;padding:10px 14px;background:var(--brand,#0e7490);color:var(--bt,#fff)}.ehc .x{position:absolute;right:8px;top:8px;height:44px;width:44px;border:0;background:none;color:var(--muted,#64748b);font-size:1.4rem;line-height:1;padding:0;cursor:pointer}.ehc a{color:var(--brand,#0e7490)}.ehc .h{position:absolute;left:-9999px}";
+  let feito = false; try { feito = localStorage.getItem("eh_cadastro") === "1" } catch {}
+  const cadastro = () => new Promise(fim => {
+    if (feito || !navigator.onLine || !window.HTMLDialogElement) return fim(true);
+    if (!$("ehc-css")) { const s = document.createElement("style"); s.id = "ehc-css"; s.textContent = CSS; document.head.append(s) }
+    const d = document.createElement("dialog"); d.className = "ehc"; d.setAttribute("aria-labelledby", "ehc-t");
+    d.innerHTML = '<form method="dialog"><h2 id="ehc-t">Antes de instalar</h2><button type="button" class="x" aria-label="Fechar">×</button><p>O app é gratuito. Deixe seu contato para a EH Tech saber quem usa a ferramenta.</p><label class="c">E-mail<input type="email" name="email" autocomplete="email" maxlength="120" placeholder="voce@empresa.com.br" required></label><label class="c">Empresa<input type="text" name="empresa" autocomplete="organization" maxlength="80" placeholder="Nome da empresa" pattern=".*\\S.*" required></label><label class="n"><input type="checkbox" name="novidades" value="sim"><span>Aceito receber novidades da EH Tech por e-mail.</span></label><input class="h" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit" class="p">Cadastrar e instalar</button><p>Não quer se cadastrar? Feche esta janela e use o app aqui mesmo, sem instalar.</p><p>Você pode pedir a exclusão dos seus dados. <a href="https://ehtaw.com/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p></form>';
+    document.body.append(d);
+    let ok = false;
+    d.addEventListener("keydown", e => e.stopPropagation());
+    d.querySelector(".x").onclick = () => d.close();
+    d.querySelector("form").onsubmit = e => {
+      ok = true;
+      const f = new URLSearchParams(new FormData(e.target)); f.set("app", "alarmes");
+      fetch("https://ehtaw.com/cadastro.php", { method: "POST", mode: "no-cors", keepalive: true, body: f }).then(() => { feito = true; try { localStorage.setItem("eh_cadastro", "1") } catch {} }).catch(() => {});
+    };
+    d.addEventListener("close", () => { d.remove(); fim(ok) });
+    d.showModal();
+  });
   let pedido = null;
   const mostrarPassos = () => { tx.textContent = passos; bt.hidden = true };
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; bt.hidden = false; tx.textContent = "Abre pelo ícone e funciona sem internet." });
   addEventListener("appinstalled", () => { pedido = null; bt.hidden = true; cx.querySelector("b").textContent = "App instalado"; tx.textContent = "Abra pelo ícone na tela inicial ou no menu do computador." });
   bt.onclick = async () => {
+    if (!await cadastro()) return;
     if (!pedido) return mostrarPassos();
     const p = pedido; pedido = null; p.prompt();
     if ((await p.userChoice).outcome !== "accepted") tx.textContent = "Instalação cancelada. " + passos;
   };
-  if (ios) mostrarPassos();
   if (pediu) { cx.classList.add("dest"); document.querySelector(".top").after(cx); scrollTo(0, 0) }
   cx.hidden = false;
 })();
